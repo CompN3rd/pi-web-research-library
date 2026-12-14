@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 import plugin from "../dist/server-plugin.js";
 import { nativeSmokeHost } from "./smoke-native-host.mjs";
 import { smokeNative } from "./smoke-native.mjs";
+import { smokeTaskSession } from "./smoke-task-session.mjs";
 import { syntheticPdf, syntheticReaderPdf } from "./synthetic-pdf.mjs";
 import { smokeReader } from "./smoke-reader.mjs";
 import { smokeReaderAnnotations } from "./smoke-reader-annotations.mjs";
@@ -30,6 +31,12 @@ if (!panel) throw Error('Requested smoke panel is missing');
 const peer = {request: async (operation,input,options={}) => { const response=await fetch('peer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({operation,input}),signal:options.signal}); const value=await response.json(); if(!response.ok) throw Error(value.error); return value; }};
 const context = {machine:{id:'local',name:'Test',kind:'local'},workspace:{id:'w',projectId:'p',path:'test',label:'Test',isMain:true},peer,
 files:{capabilityVersion:1,maxInlinePreviewBytes:10485760,defaultUploadFolder:'.pi-web/uploads',readFile:async()=>{throw Error('No browser source discovery');},listFiles:async()=>{throw Error('No browser file listing');},writeFile:async()=>{throw Error('No browser writes');},deleteFile:async()=>{throw Error('No browser deletes');},moveFile:async()=>{throw Error('No browser moves');},previewUrl:()=>new URL('download',location.href).href,downloadUrl:()=>new URL('download',location.href).href,uploadFile:()=>{throw Error('No upload');}},prompt:{getText:()=>'',insertText:()=>{throw Error('No prompt injection');},getSelection:()=>null},terminal:{open(){},runCommand(){throw Error('No terminal');}},host:{requestRender:()=>renderPanel()}};
+if (new URL(location.href).searchParams.has('task-session')) {
+  context.machine = {id:'review-target', name:'Review target', kind:'remote'};
+  context.workspace.label = 'Literature review';
+  window.destinations = [];
+  context.navigate = async destination => { window.destinations.push(destination); };
+}
 function renderPanel(){render(panel.render(context),document.body)}
 window.researchPeer=peer;
 renderPanel();
@@ -54,7 +61,7 @@ try {
   } } });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const url = `http://127.0.0.1:${server.address().port}/nested/`;
-  browser = await chromium.launch(process.env.RESEARCH_BROWSER_CHANNEL ? { channel: process.env.RESEARCH_BROWSER_CHANNEL, headless: true } : {});
+  browser = await chromium.launch({ channel: process.env.RESEARCH_BROWSER_CHANNEL, executablePath: process.env.RESEARCH_BROWSER_EXECUTABLE });
   const errors = [];
   browser.on("page", page => { page.on("console", message => { if (["error", "warning"].includes(message.type())) console.error("Browser console:", message.text()); }); });
   const page = await browser.newPage(); page.on("pageerror", error => errors.push(String(error)));
@@ -66,6 +73,19 @@ try {
     const asset = await page.request.get(href); assert(asset.ok()); assert((await asset.text()).includes(required));
   }
   await page.close();
+  const report = process.argv.includes("--task-session")
+    ? { checks: await smokeTaskSession({ browser, url, host, errors, operations }) }
+    : await smokeLibrary(browser, url, errors);
+  assert.deepEqual(errors, []); assert.deepEqual(logs, []);
+  console.log(JSON.stringify({ status: "passed", browser: await browser.version(), ...report, host: "synthetic public transport/session-events adapter; not a real daemon or model provider", network: "server fetch forbidden" }, null, 2));
+} finally {
+  await browser?.close();
+  await new Promise(done => server.close(done));
+  lifetime.abort(); await activation.dispose(new AbortController().signal);
+  await host.dispose(); globalThis.fetch = originalFetch;
+  await rm(f.root, { recursive: true, force: true });
+}
+async function smokeLibrary(browser, url, errors) {
   const checks = await smokeNative({ browser, url, fixture: f, host, errors });
   checks.push(...await smokeReader({ browser, url, errors }));
   checks.push(...await smokeContinuousReader({ browser, url, errors, fixture: f }));
@@ -78,14 +98,7 @@ try {
   const ranges = operations.filter(op => op.operation === "pdf.read"); assert(ranges.length > 0);
   for (const op of ranges) assert(op.input.payload.end - op.input.payload.begin <= 256 * 1024);
   assert(f.pdf.length > 10 * 1024 * 1024, "Exercise PDFs larger than the generic host preview limit");
-  assert.deepEqual(errors, []); assert.deepEqual(logs, []);
-  console.log(JSON.stringify({ status: "passed", browser: await browser.version(), pdfBytes: f.pdf.length, rangeRequests: ranges.length, checks: ["only Library/Discover panels", "compiled browser/server entries", "nested module assets", "visible CSL attribution and local source/license assets", ...checks], host: "synthetic public transport/session-events adapter; not a real daemon or model provider", network: "server fetch forbidden; discovery exercised locally only" }, null, 2));
-} finally {
-  await browser?.close();
-  await new Promise(done => server.close(done));
-  lifetime.abort(); await activation.dispose(new AbortController().signal);
-  await host.dispose(); globalThis.fetch = originalFetch;
-  await rm(f.root, { recursive: true, force: true });
+  return { pdfBytes: f.pdf.length, rangeRequests: ranges.length, checks: ["only Library/Discover panels", "compiled browser/server entries", "nested module assets", "visible CSL attribution and local source/license assets", ...checks] };
 }
 async function serve(request, response) {
   const url = new URL(request.url, "http://localhost");

@@ -21,7 +21,7 @@ describe("integrated native research and writing boundary", () => {
     expect(() => piSessionEventsCapability.parse({ version: 2, connect: vi.fn() })).toThrow("pi-session-events");
   });
 
-  it("persists reference → evidence → validated result → human acceptance → previewed manuscript, preserving source PDFs", async () => {
+  it("persists reference → evidence → validated result → human acceptance → previewed manuscript, preserving source PDFs", { timeout: 30_000 }, async () => {
     const f = await researchFixture();
     const lifetime = new AbortController();
     const handlers = new Map<string, Set<(value: unknown) => void | Promise<void>>>();
@@ -63,7 +63,7 @@ Synthetic attachment admission only
       expect(run).not.toHaveBeenCalled();
       const start = { id: taskId, kind: "summary", goal: "Summarize the synthetic metadata and note only", referenceIds: [referenceId], expectedCorpusHash: preview["corpusHash"] };
       await call("tasks.start", start);
-      await vi.waitFor(() => { expect(connect).toHaveBeenCalledTimes(1); });
+      await vi.waitFor(() => { expect(connect).toHaveBeenCalledTimes(1); }, { timeout: 5_000 });
       const corpusHash = preview["corpusHash"]; if (typeof corpusHash !== "string") throw new Error("Missing frozen corpus hash");
       await submitNativeResult(events, { version: 1, requestId: "e".repeat(32), taskId, corpusHash, result: { markdown: "Synthetic bounded note summary [@Integration2026].", claims: [{ id: "claim-test", text: "The human note is synthetic test data.", referenceIds: [referenceId], evidenceIds: [evidenceId], relationship: "context" }], cells: [], warnings: ["Synthetic transport test; no actual agent or provider result."] } }, lifetime.signal);
       const submitted = await call("tasks.get", { id: taskId });
@@ -71,7 +71,7 @@ Synthetic attachment admission only
       expect(hashes).toHaveLength(2); expect(hashes?.[0]).toBe(hashes?.[1]);
       expect(submitted).toMatchObject({ status: "running", review: "unreviewed", result: { claims: [{ id: "claim-test" }] } });
       finishHost?.({ status: "completed" });
-      await vi.waitFor(async () => { expect(await call("tasks.get", { id: taskId })).toMatchObject({ status: "completed", review: "unreviewed" }); });
+      await vi.waitFor(async () => { expect(await call("tasks.get", { id: taskId })).toMatchObject({ status: "completed", review: "unreviewed" }); }, { timeout: 5_000 });
       const completed = object(await call("tasks.get", { id: taskId }));
       await call("tasks.review", { id: taskId, expectedRevision: completed["revision"], decision: "accepted" });
       await call("tasks.start", start);

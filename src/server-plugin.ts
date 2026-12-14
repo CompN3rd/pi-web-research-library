@@ -5,7 +5,7 @@ import { boundedString, integer, record, RESEARCH_PROTOCOL_VERSION } from "./dom
 import { LIBRARY_MAX_PDF_BYTES } from "./domain/workbench.js";
 import { NativeWorkbench, piSessionsCapability, piSessionEventsCapability } from "./server/workbenchRoutes.js";
 
-const plugin: PiWebServerPlugin = {
+const plugin: Extract<PiWebServerPlugin, { apiVersion: 3 }> = {
   apiVersion: 3,
   name: "Research Library",
   requires: [piSessionsCapability, piSessionEventsCapability],

@@ -2,7 +2,7 @@
 
 ## Supported development target
 
-Build against published **`@jmfederico/pi-web@1.202609.1`**, browser API **v4**, server API **v3**, and native Pi **0.87.1**. The release exports `pi-web.host/pi-sessions@1` (initial-prompt admission/completion) and `pi-session-events@1` (session-local ephemeral messaging). Native structured-result publication requires both. The API integers did not change from the earlier source target; the published artifact now supplies the needed public contract. Older registry `1.202609.0` is not a substitute. Local real-host cold-start loading has been tested in an isolated instance. Other host versions, managed-service deployment and provider-backed result delivery remain subject to the [verification gaps](verification.md).
+Build against published **`@jmfederico/pi-web@1.202612.4`** and native Pi **1.10.0**. PI WEB still supports the deprecated browser **v4** and server **v3** contracts. Task navigation uses the public workspace panel `navigate` helper, not a private URL or a v5 session lifecycle operation. The release exports `pi-web.host/pi-sessions@1` (initial-prompt admission/completion) and `pi-session-events@1` (session-local ephemeral messaging). Native structured-result publication requires both. The isolated real-host cold-start evidence covers an earlier build, not this development target. Other host versions, managed-service deployment and provider-backed result delivery remain subject to the [verification gaps](verification.md).
 
 The exact host and Pi development versions are pinned in `package.json` and `package-lock.json`. PI WEB is a development-only type dependency; no PI WEB CLI, web server, session daemon, or private host module is shipped. Citation.js, TypeBox support, Lit and unpdf are build-time dependencies bundled into the relevant entries; citeproc-js is copied unchanged to a separate package-local CommonJS module. Users do not need this project's devDependencies at runtime. Imports outside the package are Node built-ins and the companion's native Pi AI `StringEnum` helper. Structural public capability tokens are checked against published exports without a runtime PI WEB import. Third-party licenses and versions are retained under `dist/licenses/`; browser PDF.js assets retain their own licenses.
 
@@ -17,7 +17,7 @@ npm run verify
 
 No source-built host tarball, sibling checkout, or live installation change is needed. Keep any independent host build checkout outside an installed plugin directory: discovery counts ignored files too (except `.git` and `node_modules`), so a nested checkout can exceed the host's 4,096-entry / 16 MiB package limit.
 
-The CI workflow installs the pinned registry dependencies directly. Build tools are dev dependencies; the package's compiled browser modules, PDF assets, server entry, companion and isolated `pdf-text-worker.js` are all included by `npm pack`. A bare source Git install is **not** a prebuilt distribution: build first and install the local directory or a packed tarball. No npm release workflow is configured or invoked here.
+The CI workflow installs the pinned registry dependencies directly. Build tools are dev dependencies; the package's compiled browser modules, PDF assets, server entry, companion and isolated `pdf-text-worker.js` are all included by `npm pack`. A bare source Git install is **not** a prebuilt distribution: build first and install the local directory or a packed tarball. Stable `v<version>` tags on main history run `.github/workflows/publish.yml`. Configure npm trusted publishing for `CompN3rd/pi-web-research-library`, workflow `publish.yml`, environment `npm`. Only the verified tarball is published, using GitHub OIDC and provenance.
 
 ## Commands
 
@@ -39,7 +39,9 @@ The project's MIT license does not replace dependencies' licenses. citeproc-js 2
 
 ## Browser verification
 
-For a real-browser package smoke test:
+For the focused task-navigation check, run `npm run smoke:browser -- --task-session` with Playwright Chromium installed. To use a cached executable, set `RESEARCH_BROWSER_EXECUTABLE` to its absolute path. `RESEARCH_SCREENSHOTS` overrides the default `.smoke/task-session/` output folder. The test drives the compiled UI, creates a synthetic running task and exercises both choices on Chromium’s native unsaved-edits dialog. The two PNGs show the task and retained draft; `navigation.json` records the native dialog text and mocked host destination (browser dialogs are not page pixels). No actual remote chat is opened.
+
+For the separate full reader and Library browser suite:
 
 ```sh
 npx playwright install chromium

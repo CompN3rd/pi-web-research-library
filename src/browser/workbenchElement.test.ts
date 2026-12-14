@@ -625,6 +625,27 @@ describe("bounds, revisions and recovery", () => {
     const element = await mount(host); await click(element, "Synthetic paper"); await click(element, "Reader"); const upload = control(element, "Upload local PDF"); Object.defineProperty(upload, "files", { value: [new File(["synthetic"], "pending.pdf")] }); upload.dispatchEvent(new Event("change", { bubbles: true })); await element.updateComplete;
     element.context = workbenchHost("different").context; await settle(element); expect(cancel).toHaveBeenCalledOnce(); complete(); await settle(element); expect(host.payloads("library.attach")).toHaveLength(0); expect(root(element).textContent).not.toContain("Uploaded to");
   });
+  it("opens the exact remote task session only on request and protects unsaved edits", async () => {
+    const host = workbenchHost("remote-worktree");
+    const context = { ...host.context, machine: { id: "target", kind: "remote" as const, name: "Target" } };
+    host.tasks.push({ ...syntheticTask(), status: "failed", result: null });
+    const element = await mount({ ...host, context });
+    await click(element, "Research"); await click(element, "summary: Summarize synthetic evidence");
+    await input(element, "Research goal", "Pending goal");
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal("confirm", confirm);
+    await click(element, "Open task session");
+    expect(context.navigate).not.toHaveBeenCalled();
+    await click(element, "Open task session");
+    expect(context.navigate).toHaveBeenCalledExactlyOnceWith({ machineId: "target", projectId: "synthetic-project", workspaceId: "remote-worktree", sessionId: "synthetic-host-session", view: "chat" });
+    expect(host.payloads("tasks.start")).toHaveLength(0);
+  });
+  it("does not offer navigation before the host assigns a session", async () => {
+    const host = workbenchHost(); host.tasks.push({ ...syntheticTask(), sessionId: "", status: "starting", result: null });
+    const element = await mount(host); await click(element, "Research"); await click(element, "summary: Summarize synthetic evidence");
+    expect(root(element).textContent).toContain("Not assigned");
+    expect(root(element).textContent).not.toContain("Open task session");
+  });
   it("shows failed companion sessions explicitly and never offers result acceptance", async () => {
     const host = workbenchHost(); host.tasks.push({ ...syntheticTask(), status: "failed", result: null, message: "Companion result bridge is unavailable" });
     const element = await mount(host); await click(element, "Research"); await click(element, "summary: Summarize synthetic evidence"); expect(root(element).textContent).toContain("Companion result bridge is unavailable"); expect(root(element).textContent).not.toContain("Accept reviewed result"); expect(host.payloads("tasks.start")).toHaveLength(0);

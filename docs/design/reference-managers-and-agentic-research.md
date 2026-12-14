@@ -182,7 +182,7 @@ Two boundaries are especially important:
 - The historical `research_library_search` and answer-draft tools belong to the **synthetic-only** demonstration. Their names are not evidence of real-paper retrieval or publishing support. Do not expand them by quietly relabeling real data as synthetic.
 - A source-note hash declared in a manifest is not proof that the note was rehashed or read. Any new extraction/evidence workflow must verify the bytes it actually uses.
 
-The pinned development target is `@jmfederico/pi-web@1.202609.1`, browser v4/server v3. The public `pi-sessions@1` capability supplies visible conversation creation/run and initial completion; `pi-session-events@1` supplies ephemeral session-local messages, **not durable result storage, acknowledgment, replay, or an agent-control API**. No host patches or Automations dependency are needed or proposed.
+The pinned development target is `@jmfederico/pi-web@1.202612.4`, browser v4/server v3. The public `pi-sessions@1` capability supplies visible conversation creation/run and initial completion; `pi-session-events@1` supplies ephemeral session-local messages, **not durable result storage, acknowledgment, replay, or an agent-control API**. No host patches or Automations dependency are needed or proposed.
 
 ## 5. Proposed frontend
 

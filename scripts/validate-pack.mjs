@@ -11,8 +11,8 @@ try {
   assert.equal(result.status, 0, result.stderr);
   const [pack] = JSON.parse(result.stdout);
   const names = new Set(pack.files.map((file) => file.path));
-  for (const file of ["dist/browser/pi-web-plugin.js", "dist/server-plugin.js", "dist/companion.js", "dist/pdf-text-worker.js", "dist/vendor/citeproc.cjs", "dist/licenses/dependencies.json", "dist/licenses/citeproc/CPAL-1.0.txt", "dist/browser/licenses/citeproc/source.txt", "dist/browser/pdfjs/pdf.worker.min.mjs", "README.md", "LICENSE", "NOTICE"]) assert(names.has(file), `Missing ${file}`);
-  for (const file of names) assert(/^(dist\/|docs\/|package.json$|README.md$|LICENSE$|NOTICE$)/.test(file), `Unexpected packed file ${file}`);
+  for (const file of ["dist/browser/pi-web-plugin.js", "dist/server-plugin.js", "dist/companion.js", "dist/pdf-text-worker.js", "dist/vendor/citeproc.cjs", "dist/licenses/dependencies.json", "dist/licenses/citeproc/CPAL-1.0.txt", "dist/browser/licenses/citeproc/source.txt", "dist/browser/pdfjs/pdf.worker.min.mjs", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE"]) assert(names.has(file), `Missing ${file}`);
+  for (const file of names) assert(/^(dist\/|docs\/|package.json$|README.md$|CHANGELOG\.md$|LICENSE$|NOTICE$)/.test(file), `Unexpected packed file ${file}`);
   assert(!names.has("dist/browser/example.synthetic.json"), "Retired demo must not be packaged");
   assert(pack.unpackedSize < 16 * 1024 * 1024 && pack.entryCount < 4096, "Package exceeds host discovery bounds");
   const tar = gunzipSync(await readFile(join(directory, pack.filename)));

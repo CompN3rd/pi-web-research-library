@@ -5,7 +5,7 @@ import { WorkbenchStore } from "../server/workbenchStore.js";
 import { LibraryCatalog } from "../server/workbenchCatalog.js";
 import { bibliographyCodec } from "../domain/bibliography.js";
 import { completeState, reference as testReference } from "../server/workbench.testSupport.js";
-import type { ExtensionAPI, ExtensionContext, ToolDefinition } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionToolContext, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerWorkbenchTools, submitNativeResult } from "./workbenchTools.js";
 import { parseResearchResult, WORKBENCH_ACK_CHANNEL, WORKBENCH_RESULT_CHANNEL } from "../domain/workbenchResearchProtocol.js";
@@ -14,7 +14,8 @@ import { docId, evId, pdfHash, refId, researchBus, researchResult, researchState
 afterEach(() => { vi.useRealTimers(); });
 const signal = new AbortController().signal;
 const request = { version: 1 as const, requestId: "a".repeat(32), taskId, corpusHash: "b".repeat(64), result: researchResult };
-const context: ExtensionContext = {
+const context: ExtensionToolContext = {
+  tools: [], executeTool: () => { throw new Error("Research tools must not execute other tools"); },
   cwd: "/synthetic", mode: "json", hasUI: false, model: undefined, scopedModels: [], signal,
   get ui(): never { throw new Error("Read tools must not use UI"); },
   get sessionManager(): never { throw new Error("Read tools must not access the session"); },
@@ -95,8 +96,8 @@ describe("native session-local result protocol", () => {
   it("does not assume native session-manager IDs equal public host session IDs", async () => {
     const bus = researchBus(), f = toolsFixture(bus);
     const unused = (): never => { throw new Error("Unexpected session access"); };
-    const sessionManager: ExtensionContext["sessionManager"] = { getSessionId: () => "different-native-id", getCwd: unused, getSessionDir: unused, getSessionFile: unused, getLeafId: unused, getLeafEntry: unused, getEntry: unused, getLabel: unused, getBranch: unused, buildContextEntries: unused, buildSessionProjection: unused, getHeader: unused, getEntries: unused, getTree: unused, getSessionName: unused };
-    const ctx: ExtensionContext = { cwd: "/synthetic", mode: "json", hasUI: false, model: undefined, scopedModels: [], signal, sessionManager, get ui(): never { return unused(); }, get modelRegistry(): never { return unused(); }, isIdle: () => true, isProjectTrusted: () => true, abort: unused, hasPendingMessages: () => false, shutdown: unused, getContextUsage: () => undefined, compact: unused, getSystemPrompt: () => "" };
+    const sessionManager: ExtensionToolContext["sessionManager"] = { getSessionId: () => "different-native-id", getCwd: unused, getSessionDir: unused, getSessionFile: unused, getLeafId: unused, getLeafEntry: unused, getEntry: unused, getLabel: unused, getBranch: unused, buildContextEntries: unused, buildSessionProjection: unused, getHeader: unused, getEntries: unused, getTree: unused, getSessionName: unused };
+    const ctx: ExtensionToolContext = { tools: [], executeTool: unused, cwd: "/synthetic", mode: "json", hasUI: false, model: undefined, scopedModels: [], signal, sessionManager, get ui(): never { return unused(); }, get modelRegistry(): never { return unused(); }, isIdle: () => true, isProjectTrusted: () => true, abort: unused, hasPendingMessages: () => false, shutdown: unused, getContextUsage: () => undefined, compact: unused, getSystemPrompt: () => "" };
     const off = bus.on(WORKBENCH_RESULT_CHANNEL, value => {
       if (typeof value !== "object" || value === null || !("requestId" in value)) throw new Error("Invalid request");
       expect(value).not.toHaveProperty("sessionId");

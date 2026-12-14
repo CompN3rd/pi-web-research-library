@@ -1,5 +1,11 @@
 # Verification evidence
 
+## Task-session navigation — development build
+
+Compared the public npm `0.1.0` package (PI WEB 1.202610.3 / Pi 1.2.0) with PI WEB 1.202612.4 (`57a48a4b`). The release predates the UI action, not the host capability: workspace panels gained `navigate` in 1.202610.0. This source tree still contains historical release Changesets; reconcile them and the published release notes/tooling before versioning.
+
+`npm test -- --run src/browser/workbenchElement.test.ts` passed 57 tests, including exact remote destination, cancelled navigation with unsaved edits, and a task without an assigned session. `npm run verify` passed on Node 22.22.2 (365 tests in 29 files, typecheck, lint, build, distribution and extracted tarball execution). The integrated native workflow initially exceeded the default 5-second test and 1-second connection wait budgets; it passed in isolation in 5.7 seconds. Only that test's time budgets were raised, not production deadlines. This uses a simulated panel context, not a daemon. `npm run smoke:browser -- --task-session` passed in cached Chromium 156.0.8078.4 with the compiled plugin, synthetic data and mocked remote navigation. Dismissing the native warning retained the draft and made no navigation call. Accepting it sent exactly one scoped chat destination without retrying or reviewing the task. See [browser verification](development.md#browser-verification) for screenshot and dialog evidence generation. Real host navigation, unavailable-session feedback and federated routing remain unverified on this target.
+
 ## Document-first workspace hierarchy — 2026-10-08
 
 Functional checkpoint: the workbench keeps **Reader** directly available and places Reference, Evidence, Research, Writing and Import & export inside a native **Workspace tools** disclosure. Choosing a tool collapses the disclosure and returns focus to its summary when focus was inside; the summary identifies the active secondary view and signals unsaved edits. The same PDF, source binding and drafts remain owned by the existing workbench. Secondary actions stack on narrow screens; the navigation and catalog toggle have 44px minimum-height targets. No viewer resource, server, storage-schema or user-data changes.

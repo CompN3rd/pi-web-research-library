@@ -14,7 +14,7 @@ function mount() {
   const context: WorkspacePanelContext = {
     machine: { id: "local", name: "Local", kind: "local" }, workspace: { id: "w", projectId: "p", path: "/synthetic", label: "W", isMain: true }, peer: { request }, host: { requestRender: vi.fn() },
     files: { ...previewFiles(), readFile: vi.fn(), writeFile: vi.fn(), deleteFile: vi.fn(), moveFile: vi.fn(), listFiles: vi.fn() },
-    prompt: { getText: () => "", getSelection: () => null, insertText: vi.fn() }, terminal: { open: vi.fn(), runCommand: vi.fn() },
+    navigate: vi.fn(), prompt: { getText: () => "", getSelection: () => null, insertText: vi.fn() }, terminal: { open: vi.fn(), runCommand: vi.fn() },
   };
   const element = document.createElement(discoveryElementTag);
   if (!(element instanceof LibraryDiscoveryElement)) throw new Error("Discovery element missing");

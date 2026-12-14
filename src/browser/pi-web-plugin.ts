@@ -3,7 +3,7 @@ import { defineResearchLibraryPdfViewerElement } from "./pdfViewerElement.js";
 import { defineLibraryWorkbenchElement } from "./workbenchElement.js";
 import { defineLibraryDiscoveryElement } from "./discoveryElement.js";
 
-const plugin: PiWebPlugin = {
+const plugin: Extract<PiWebPlugin, { apiVersion: 4 }> = {
   apiVersion: 4,
   name: "Research Library",
   activate: ({ html, svg }) => {

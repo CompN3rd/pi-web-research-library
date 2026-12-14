@@ -61,7 +61,7 @@ export function workbenchHost(workspaceId = "synthetic-workspace") {
   const context: WorkspacePanelContext = {
     machine: { id: "local", name: "Synthetic local", kind: "local" },
     workspace: { id: workspaceId, projectId: "synthetic-project", path: "/synthetic", label: workspaceId, isMain: true },
-    files, peer: { request }, prompt: { insertText: vi.fn(), getText: () => "", getSelection: () => null }, terminal: { open: vi.fn(), runCommand: vi.fn() }, host: { requestRender: vi.fn() },
+    navigate: vi.fn().mockResolvedValue(undefined), files, peer: { request }, prompt: { insertText: vi.fn(), getText: () => "", getSelection: () => null }, terminal: { open: vi.fn(), runCommand: vi.fn() }, host: { requestRender: vi.fn() },
   };
   const payloads = (operation: string): Record<string, unknown>[] => request.mock.calls.filter(call => call[0] === operation).map(call => object(object(call[1])["payload"]));
   return { context, request, refs, notes, tasks, manuscripts, overrides, files, uploadCancel, payloads };

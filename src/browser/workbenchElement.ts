@@ -546,9 +546,22 @@ export class LibraryWorkbenchElement extends LitElement {
       ${this.currentTask === null ? nothing : this.renderTask(this.currentTask)}`;
   }
   private referenceLabel(id: string): string { return this.selected.get(id)?.citekey ?? this.references.items.find(ref => ref.id === id)?.citekey ?? (this.active?.id === id ? this.active.citekey : id); }
+  private openTaskSession(item: LibraryTask): void {
+    const context = this.binding;
+    if (!context?.navigate || !item.sessionId || this.currentTask !== item) return;
+    if (this.hasDrafts() && !window.confirm("Opening the session may discard unsaved Library edits. Continue?")) return;
+    this.run(async () => {
+      await context.navigate({
+        machineId: context.machine.id, projectId: context.workspace.projectId,
+        workspaceId: context.workspace.id, sessionId: item.sessionId, view: "chat",
+      });
+    });
+  }
   private renderTask(item: LibraryTask): TemplateResult {
     const result = item.result;
-    return html`<article class="card"><h3>${item.kind}: ${item.goal}</h3><p><span class="badge">${item.status}</span> · ${item.review}</p><p>${item.message}</p><details><summary>Session & frozen corpus identity</summary><p>Machine: ${this.binding?.machine.id}</p><p>Project: ${this.binding?.workspace.projectId} / workspace: ${this.binding?.workspace.id}</p><p>Session: <code>${item.sessionId || "Not assigned"}</code></p><p>Task: <code>${item.id}</code> · revision ${item.revision}</p><p>Corpus: <code>${item.corpusHash}</code></p><ul>${item.corpus.map(binding => html`<li>${this.referenceLabel(binding.referenceId)} · revision ${binding.revision}<ul>${binding.documentHashes.map(hash => html`<li><code>${hash}</code></li>`)}${binding.evidence.map(e => html`<li>Evidence ${e.id} · revision ${e.revision}</li>`)}</ul></li>`)}</ul></details>
+    return html`<article class="card"><h3>${item.kind}: ${item.goal}</h3><p><span class="badge">${item.status}</span> · ${item.review}</p><p>${item.message}</p>
+      ${item.sessionId && typeof this.binding?.navigate === "function" ? this.button("Open task session", () => { this.openTaskSession(item); }) : nothing}
+      <details><summary>Session & frozen corpus identity</summary><p>Machine: ${this.binding?.machine.id}</p><p>Project: ${this.binding?.workspace.projectId} / workspace: ${this.binding?.workspace.id}</p><p>Session: <code>${item.sessionId || "Not assigned"}</code></p><p>Task: <code>${item.id}</code> · revision ${item.revision}</p><p>Corpus: <code>${item.corpusHash}</code></p><ul>${item.corpus.map(binding => html`<li>${this.referenceLabel(binding.referenceId)} · revision ${binding.revision}<ul>${binding.documentHashes.map(hash => html`<li><code>${hash}</code></li>`)}${binding.evidence.map(e => html`<li>Evidence ${e.id} · revision ${e.revision}</li>`)}</ul></li>`)}</ul></details>
       ${result === null ? html`<p>No validated structured result yet. Failed or interrupted sessions do not count as completed evidence.</p>` : html`<h3>Proposed result</h3><pre>${result.markdown}</pre>${result.warnings.map(w => html`<p class="notice">${w}</p>`)}
       <h3>Claims & evidence</h3>${result.claims.map(claim => html`<article class="card"><span class="badge">${claim.relationship}</span><p>${claim.text}</p><div class="actions">${claim.referenceIds.map(id => this.button(`Read ${this.referenceLabel(id)}`, () => { this.run(async client => { await this.openReference(client, id); this.tab = "Reference"; }); }))}</div><p class="muted">Evidence: ${claim.evidenceIds.join(", ") || "No evidence cited — review carefully"}</p></article>`)}
       <h3>Extraction matrix</h3>${result.cells.length === 0 ? html`<p>No matrix cells submitted.</p>` : html`<div class="scroll"><table><caption>Structured extraction; check each value against its source</caption><thead><tr><th scope="col">Reference</th><th scope="col">Column</th><th scope="col">Value</th><th scope="col">Evidence</th></tr></thead><tbody>${result.cells.map(cell => html`<tr><th scope="row">${this.referenceLabel(cell.referenceId)}</th><td>${cell.column}</td><td>${cell.value}</td><td>${cell.evidenceIds.join(", ") || "None"}</td></tr>`)}</tbody></table></div>`}
